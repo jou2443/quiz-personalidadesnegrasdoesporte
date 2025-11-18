@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz — Personalidades Negras no Esporte</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#7c3aed;
+    --accent-2:#06b6d4;
+    --text:#e6eef8;
+    --muted:#9fb3c8;
+    --correct:#16a34a;
+    --wrong:#dc2626;
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071428 0%, #07172a 60%);color:var(--text);}
+  .app{
+    max-width:900px;margin:20px auto;padding:18px;
+  }
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  h1{font-size:20px;margin:0}
+  .subtitle{color:var(--muted);font-size:13px}
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6);
+  }
+  .start{
+    display:flex;flex-direction:column;gap:12px;
+  }
+  label{font-size:14px;color:var(--muted)}
+  input[type="text"]{
+    padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);font-size:16px;
+  }
+  .btn{
+    display:inline-block;padding:14px 18px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;font-weight:700;text-decoration:none;border:none;cursor:pointer;font-size:16px;
+    box-shadow:0 8px 24px rgba(12,8,40,0.6);
+  }
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);font-weight:600}
+  .sound-toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .sound-toggle button{padding:6px 10px;border-radius:6px;background:transparent;border:1px solid var(--muted);color:var(--text);font-size:12px}
+  .sound-toggle button.active{background:var(--correct);border-color:var(--correct);color:white}
+  .quiz-area{display:none}
+  .question-wrap{display:flex;flex-direction:column;gap:12px}
+  .q-header{display:flex;justify-content:space-between;align-items:center}
+  .progress{color:var(--muted);font-size:13px}
+  .question{font-size:18px;font-weight:700}
+  .timer{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .timer-text{font-weight:600;font-size:14px}
+  .timer-bar{width:100%;height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden}
+  .timer-progress{height:100%;background:var(--accent-2);border-radius:2px;transition:width 0.1s linear}
+  .timer-progress.warning{background:var(--wrong)}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .opt{
+    background:rgba(255,255,255,0.02);padding:14px;border-radius:12px;cursor:pointer;border:2px solid transparent;font-weight:600;font-size:15px;
+    display:flex;gap:10px;align-items:center;
+    color: var(--text); /* Força cor branca/clara para texto das opções */
+  }
+  .opt * { color: var(--text); } /* Garante que filhos (letras A/B/C/D e texto) sejam brancos */
+  .opt.disabled{pointer-events:none;opacity:0.9}
+  .opt.correct{border-color:var(--correct);background:linear-gradient(90deg, rgba(34,197,94,0.12), rgba(16,185,129,0.04))}
+  .opt.wrong{border-color:var(--wrong);background:linear-gradient(90deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02))}
+  .badge{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-weight:700}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .score{font-weight:800}
+  .result-area{display:none;gap:12px;flex-direction:column}
+  .lead-list{margin-top:10px}
+  .lead-item{display:flex;justify-content:space-between;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:6px}
+  .small{font-size:13px;color:var(--muted)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  @media (max-width:640px){
+    .options{grid-template-columns:1fr}
+    .app{padding:10px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Quiz — Personalidades Negras no Esporte</h1>
+      <div class="subtitle">Tela app — Botões grandes para tablet · Offline · Com som & timer</div>
+    </div>
+    <div class="badge">Modo APP</div>
+  </header>
+
+  <main class="card">
+    <section class="start" id="start">
+      <label for="playerName">Digite o nome do jogador</label>
+      <input id="playerName" type="text" placeholder="Ex: Maria" maxlength="30" />
+      <div class="sound-toggle">
+        <span>Som ativado</span>
+        <button id="soundToggle" class="active">🔊</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="startBtn">Iniciar Quiz</button>
+        <button class="btn ghost" id="viewLeaderboard">Ver ranking</button>
+      </div>
+      <div class="small" style="margin-top:10px">Dica: após cada jogador terminar, toque em “Registrar e próximo jogador” para manter o ranking. Timer: 30s por questão.</div>
+    </section>
+
+    <section class="quiz-area" id="quiz">
+      <div class="question-wrap">
+        <div class="q-header">
+          <div class="progress" id="progress">Questão 1 / 16</div>
+          <div class="score">Pontos: <span id="score">0</span></div>
+        </div>
+        <div class="question" id="questionText">Pergunta aparecerá aqui</div>
+        <div class="timer" id="timer" style="display:none">
+          <span class="timer-text" id="timerText">30s</span>
+          <div class="timer-bar">
+            <div class="timer-progress" id="timerBar"></div>
+          </div>
+        </div>
+        <div class="options" id="options"></div>
+        <div class="footer">
+          <div class="small" id="feedback"></div>
+          <div class="controls">
+            <button class="btn ghost" id="nextBtn" style="display:none">Próxima</button>
+            <button class="btn ghost" id="quitBtn">Sair</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="result-area card" id="result" style="display:none">
+      <h2>Fim do Quiz</h2>
+      <div id="finalText"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" id="saveBtn">Registrar no ranking</button>
+        <button class="btn ghost" id="playAgainBtn">Registrar e próximo jogador</button>
+        <button class="btn ghost" id="downloadCsv">Exportar ranking (CSV)</button>
+        <button class="btn ghost" id="clearRank">Limpar ranking</button>
+      </div>
+      <div class="lead-list" id="leaderboardPreview"></div>
+    </section>
+
+    <section class="card" id="leaderboardCard" style="display:none">
+      <h3>Ranking</h3>
+      <div class="lead-list" id="leaderboardList"></div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn ghost" id="closeLeaderboard">Fechar</button>
+        <button class="btn" id="backToStart">Voltar</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* Quiz data */
+const questions = [
+{q:"Em qual universidade Michael Jordan estudou?", opts:["University of North Carolina","Duke University","UCLA","University of Kansas"], a:0},
+{q:"Quantos títulos da NBA Michael Jordan conquistou?", opts:["4","5","6","7"], a:2},
+{q:"Em qual clube Vinícius Jr foi revelado?", opts:["Flamengo","Fluminense","Vasco","Botafogo"], a:0},
+{q:"Qual clube europeu contratou Vinícius Jr em 2018?", opts:["Barcelona","Real Madrid","Manchester City","Paris Saint-Germain"], a:1},
+{q:"Em qual clube Talisca iniciou sua carreira profissional?", opts:["Bahia","Corinthians","Vitória","Ceará"], a:0},
+{q:"Em qual país fica o clube Besiktas, onde Talisca virou ídolo?", opts:["Grécia","Turquia","Rússia","Hungria"], a:1},
+{q:"Qual feito Isaquias Queiroz alcançou nas Olimpíadas do Rio 2016?", opts:["Conquistou três medalhas na mesma edição","Conquistou o primeiro ouro da canoagem brasileira","Foi porta-bandeira do Brasil","Quebrou o recorde olímpico da prova C1 1000m"], a:0},
+{q:"Em qual prova Isaquias conquistou o ouro em Tóquio 2020?", opts:["C1 500m","C1 1000m","C2 1000m","C1 200m"], a:1},
+{q:"Qual medalha histórica Rebeca Andrade conquistou no individual geral em Tóquio 2020?", opts:["Ouro","Prata","Bronze","Nenhuma medalha"], a:1},
+{q:"Rebeca Andrade nasceu em qual cidade?", opts:["Recife","Belo Horizonte","Guarulhos","Brasília"], a:2},
+{q:"Em que ano Lewis Hamilton conquistou seu primeiro título mundial?", opts:["2008","2010","2012","2006"], a:0},
+{q:"Qual equipe marcou a fase mais dominante da carreira de Hamilton?", opts:["Ferrari","Mercedes","Red Bull","McLaren"], a:1},
+{q:"Qual era o nome de nascimento de Muhammad Ali?", opts:["Malcom Little","Cassius Marcellus Clay","James Clay Thompson","Michael Cassius Brown"], a:1},
+{q:"Por que Muhammad Ali foi proibido de lutar por alguns anos?", opts:["Lesão no ombro","Recusou-se a lutar na guerra do Vietnã","Teste antidoping positivo","Aposentou-se temporariamente por motivos pessoais"], a:1},
+{q:"Qual é o recorde mundial dos 100m estabelecido por Usain Bolt?", opts:["9,72s","9,69s","9,58s","9,50s"], a:2},
+{q:"Em quais Olimpíadas Bolt conquistou seus três ouros consecutivos?", opts:["Atenas 2004, Pequim 2008, Londres 2012","Pequim 2008, Londres 2012, Rio 2016","Londres 2012, Rio 2016, Paris 2024","Sydney 2000, Atenas 2004, Pequim 2008"], a:1}
+];
+
+let idx = 0;
+let score = 0;
+let playerName = "";
+const total = questions.length;
+let timerInterval = null;
+let timeLeft = 30; // segundos por questão
+let isSoundOn = true;
+let audioContext = null;
+
+/* DOM */
+const startEl = document.getElementById('start');
+const quizEl = document.getElementById('quiz');
+const resultEl = document.getElementById('result');
+const leaderboardCard = document.getElementById('leaderboardCard');
+
+const playerInput = document.getElementById('playerName');
+const startBtn = document.getElementById('startBtn');
+const viewLbBtn = document.getElementById('viewLeaderboard');
+const soundToggle = document.getElementById('soundToggle');
+
+const questionText = document.getElementById('questionText');
+const optionsEl = document.getElementById('options');
+const progressEl = document.getElementById('progress');
+const scoreEl = document.getElementById('score');
+const feedbackEl = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+const quitBtn = document.getElementById('quitBtn');
+const timerEl = document.getElementById('timer');
+const timerText = document.getElementById('timerText');
+const timerBar = document.getElementById('timerBar');
+
+const finalText = document.getElementById('finalText');
+const saveBtn = document.getElementById('saveBtn');
+const playAgainBtn = document.getElementById('playAgainBtn');
+const leaderboardPreview = document.getElementById('leaderboardPreview');
+const leaderboardList = document.getElementById('leaderboardList');
+const downloadCsvBtn = document.getElementById('downloadCsv');
+const clearRankBtn = document.getElementById('clearRank');
+const closeLbBtn = document.getElementById('closeLeaderboard');
+const backToStartBtn = document.getElementById('backToStart');
+
+/* Storage key */
+const STORAGE_KEY = 'quiz_leaderboard_v1';
+
+/* Init */
+startBtn.addEventListener('click', () => {
+  playerName = playerInput.value.trim() || 'Jogador';
+  startQuiz();
+});
+viewLbBtn.addEventListener('click', showLeaderboard);
+closeLbBtn.addEventListener('click', () => { leaderboardCard.style.display='none'; startEl.style.display='block'; });
+backToStartBtn.addEventListener('click', () => { leaderboardCard.style.display='none'; startEl.style.display='block'; });
+
+soundToggle.addEventListener('click', () => {
+  isSoundOn = !isSoundOn;
+  soundToggle.classList.toggle('active', isSoundOn);
+  soundToggle.textContent = isSoundOn ? '🔊' : '🔇';
+  const span = soundToggle.parentElement.querySelector('span');
+  span.textContent = isSoundOn ? 'Som ativado' : 'Som mutado';
+});
+
+quitBtn.addEventListener('click', () => {
+  if(confirm('Sair do quiz? O progresso será perdido.')) location.reload();
+});
+
+nextBtn.addEventListener('click', () => {
+  nextQuestion();
+});
+
+saveBtn.addEventListener('click', () => {
+  saveResult(false);
+});
+playAgainBtn.addEventListener('click', () => {
+  saveResult(true);
+});
+downloadCsvBtn.addEventListener('click', downloadCSV);
+clearRankBtn.addEventListener('click', clearRanking);
+
+/* Audio functions */
+function initAudio() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function playSound(frequency, duration, type = 'sine') {
+  if (!isSoundOn || !audioContext) return;
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+  oscillator.frequency.value = frequency;
+  oscillator.type = type;
+  gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+  oscillator.start(audioContext.currentTime);
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playCorrectSound() {
+  playSound(800, 0.3); // Tom alto
+}
+
+function playWrongSound() {
+  playSound(200, 0.2, 'square'); // Tom baixo e "buzz"
+}
+
+/* Timer functions */
+function startTimer() {
+  timeLeft = 30;
+  timerText.textContent = ${timeLeft}s;
+  timerBar.style.width = '100%';
+  timerBar.classList.remove('warning');
+  timerEl.style.display = 'flex';
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    timerText.textContent = ${timeLeft}s;
+    const percent = (timeLeft / 30) * 100;
+    timerBar.style.width = ${percent}%;
+    if (percent < 20) timerBar.classList.add('warning');
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      handleTimeout();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  timerEl.style.display = 'none';
+}
+
+function handleTimeout() {
+  feedbackEl.textContent = 'Tempo esgotado! A resposta correta é: ' + questions[idx].opts[questions[idx].a];
+  playWrongSound();
+  // Highlight correct
+  Array.from(optionsEl.children).forEach((el, i) => {
+    el.classList.add('disabled');
+    if (i === questions[idx].a) el.classList.add('correct');
+  });
+  nextBtn.style.display = (idx < total-1) ? 'inline-block' : 'none';
+  if (idx === total-1) {
+    setTimeout(() => finishQuiz(), 700);
+  }
+}
+
+/* Functions */
+function startQuiz(){
+  idx = 0; score = 0;
+  initAudio();
+  startEl.style.display = 'none';
+  leaderboardCard.style.display = 'none';
+  resultEl.style.display = 'none';
+  quizEl.style.display = 'block';
+  renderQuestion();
+  updateScore();
+}
+
+function renderQuestion(){
+  const item = questions[idx];
+  progressEl.textContent = Questão ${idx+1} / ${total};
+  questionText.textContent = item.q;
+  optionsEl.innerHTML = '';
+  feedbackEl.textContent = '';
+  nextBtn.style.display = 'none';
+  stopTimer(); // Para se estiver rodando
+  // create options
+  item.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = <div style="width:32px;font-weight:900">${'ABCD'[i]}</div><div style="flex:1;text-align:left">${opt}</div>;
+    b.addEventListener('click', () => selectOption(b, i));
+    optionsEl.appendChild(b);
+  });
+  startTimer(); // Inicia timer
+}
+
+function selectOption(button, chosen){
+  stopTimer(); // Para o timer na resposta
+  // disable all options
+  Array.from(optionsEl.children).forEach(el => el.classList.add('disabled'));
+  const correct = questions[idx].a;
+  if(chosen === correct){
+    button.classList.add('correct');
+    score++;
+    feedbackEl.textContent = 'Resposta correta!';
+    playCorrectSound();
+  } else {
+    button.classList.add('wrong');
+    feedbackEl.textContent = 'Resposta incorreta. A resposta correta é: ' + questions[idx].opts[correct];
+    playWrongSound();
+    // highlight correct
+    const correctBtn = optionsEl.children[correct];
+    if(correctBtn) correctBtn.classList.add('correct');
+  }
+  updateScore();
+  nextBtn.style.display = (idx < total-1) ? 'inline-block' : 'none';
+  // if last question, show finish
+  if(idx === total-1){
+    setTimeout(() => finishQuiz(), 700);
+  }
+}
+
+function nextQuestion(){
+  if(idx < total-1){ idx++; renderQuestion(); }
+}
+
+function updateScore(){
+  scoreEl.textContent = score;
+}
+
+function finishQuiz(){
+  stopTimer();
+  quizEl.style.display = 'none';
+  resultEl.style.display = 'flex';
+  finalText.innerHTML = <strong>${playerName}</strong>, você fez <strong>${score}</strong> ponto(s) de ${total}.;
+  renderLeaderboardPreview();
+}
+
+function loadRanking(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return [];
+  try { return JSON.parse(raw); } catch(e){ return []; }
+}
+
+function saveRanking(arr){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+function saveResult(playNext){
+  const arr = loadRanking();
+  const entry = {name: playerName, score: score, date: new Date().toISOString()};
+  arr.push(entry);
+  // sort desc
+  arr.sort((a,b) => b.score - a.score || new Date(a.date) - new Date(b.date));
+  saveRanking(arr);
+  renderLeaderboardPreview();
+  if(playNext){
+    // reset for next player
+    playerInput.value = '';
+    playerInput.focus();
+    resultEl.style.display = 'none';
+    startEl.style.display = 'block';
+  } else {
+    alert('Resultado salvo no ranking!');
+  }
+}
+
+function renderLeaderboardPreview(){
+  const arr = loadRanking();
+  leaderboardPreview.innerHTML = '';
+  arr.slice(0,10).forEach((e,i) => {
+    const div = document.createElement('div');
+    div.className = 'lead-item';
+    div.innerHTML = <div><strong>${i+1}. ${e.name}</strong><div class="small">${new Date(e.date).toLocaleString()}</div></div><div><strong>${e.score}</strong></div>;
+    leaderboardPreview.appendChild(div);
+  });
+}
+
+function showLeaderboard(){
+  stopTimer();
+  startEl.style.display = 'none';
+  quizEl.style.display = 'none';
+  resultEl.style.display = 'none';
+  leaderboardCard.style.display = 'block';
+  renderLeaderboard();
+}
+
+function renderLeaderboard(){
+  const arr = loadRanking();
+  leaderboardList.innerHTML = '';
+  if(arr.length===0){ leaderboardList.innerHTML = '<div class="small">Nenhum resultado registrado ainda.</div>'; return; }
+  arr.forEach((e,i) => {
+    const div = document.createElement('div');
+    div.className = 'lead-item';
+    div.innerHTML = <div><strong>${i+1}. ${e.name}</strong><div class="small">${new Date(e.date).toLocaleString()}</div></div><div><strong>${e.score}</strong></div>;
+    leaderboardList.appendChild(div);
+  });
+}
+
+function downloadCSV(){
+  const arr = loadRanking();
+  if(arr.length===0){ alert('Ranking vazio.'); return; }
+  let csv = 'Posição,Nome,Pontos,Data\n';
+  arr.forEach((e,i) => {
+    csv += ${i+1},"${e.name.replace(/"/g,'""')}",${e.score},${e.date}\n;
+  });
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'ranking_quiz.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function clearRanking(){
+  if(confirm('Tem certeza que deseja limpar o ranking?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderLeaderboard();
+    renderLeaderboardPreview();
+    alert('Ranking limpo.');
+  }
+}
+
+/* On load: show current leaderboard preview */
+renderLeaderboardPreview();
+
+</script>
+</body>
+</html>
